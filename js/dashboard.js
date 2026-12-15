@@ -45,7 +45,7 @@ function applyUserInfo() {
   const plan = getPlan();
   const planEl = document.getElementById('profile-plan-badge');
   if (planEl && plan.name) {
-    planEl.textContent = plan.name.charAt(0).toUpperCase() + plan.name.slice(1);
+    planEl.textContent = 'Sherkall ' + plan.name.charAt(0).toUpperCase() + plan.name.slice(1) + ' Member';
   }
 }
 
