@@ -76,6 +76,10 @@ async function loadClients() {
     const data = await res.json();
     if (!data.success) throw new Error(data.message);
     allClients = data.clients || [];
+    allClients.forEach(c => {
+      if (c.client_entitlements && !Array.isArray(c.client_entitlements)) c.client_entitlements = [c.client_entitlements];
+    });
+    
     renderClients(allClients);
   } catch (err) {
     document.getElementById('client-list').innerHTML = `
@@ -359,6 +363,10 @@ function renderDetail() {
 
     <div class="divider"></div>
 
+    ${renderFeatureEditor(c)}
+
+    <div class="divider"></div>
+
     <!-- Assigned Devices -->
     <div class="so-section" style="margin-top:20px">
       <p class="so-section-title">Assigned Devices (${(c.client_devices||[]).length})</p>
@@ -412,6 +420,93 @@ function renderDetail() {
 // ══════════════════════════════════════════════════════
 // ASSIGN PLAN
 // ══════════════════════════════════════════════════════
+// ── CUSTOM FEATURES EDITOR ────────────────────────────
+const FEATURE_LABELS = {
+  live_tracking:    'Live tracking',
+  geofencing:       'Geofencing',
+  custom_geofences: 'Custom geofences',
+  alerts_whatsapp:  'WhatsApp alerts',
+  speed_alerts:     'Speed alerts',
+  history_days:     'History (days)',
+  report_export:    'Report export',
+  multi_user:       'Multi-user access',
+  api_access:       'API access'
+};
+
+function renderFeatureEditor(c) {
+  const ent = c.client_entitlements?.[0];
+  if (!ent) {
+    return `<div class="so-section" style="margin-top:20px">
+      <p class="so-section-title">Custom Features</p>
+      <p style="font-size:12px;color:var(--amber)">⚠ Assign a plan first, then you can customise features.</p>
+    </div>`;
+  }
+  const feats = ent.features || {};
+  const keys  = Array.from(new Set([...Object.keys(FEATURE_LABELS), ...Object.keys(feats)]));
+  const rows  = keys.map(k => {
+    const label = FEATURE_LABELS[k] || k;
+    const val   = feats[k];
+    if (typeof val === 'number' || k === 'history_days') {
+      return `<div class="alert-toggle-row" style="margin-top:8px">
+        <span class="toggle-label" style="flex:1">${escHtml(label)}</span>
+        <input class="speed-input-inline" data-feat="${escHtml(k)}" data-type="number" type="number" min="0" value="${val ?? 0}">
+      </div>`;
+    }
+    return `<div class="alert-toggle-row" style="margin-top:8px">
+      <label class="toggle-label">
+        <input type="checkbox" data-feat="${escHtml(k)}" data-type="bool" ${val === true ? 'checked' : ''}>
+        ${escHtml(label)}
+      </label>
+    </div>`;
+  }).join('');
+
+  return `<div class="so-section" style="margin-top:20px">
+    <p class="so-section-title">Custom Features</p>
+    ${rows}
+    <div class="form-row" style="margin-top:14px">
+      <div class="form-group">
+        <label class="form-label">Monthly Fee (GNF)</label>
+        <input class="form-input" id="feat-fee" type="number" min="0" value="${ent.monthly_fee ?? ''}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Device limit (blank = unlimited)</label>
+        <input class="form-input" id="feat-max-devices" type="number" min="1" value="${ent.max_devices ?? ''}">
+      </div>
+    </div>
+    <button class="btn-assign" id="feat-save-btn" onclick="saveFeatures('${c.id}')">Save Features</button>
+  </div>`;
+}
+
+async function saveFeatures(clientId) {
+  const btn      = document.getElementById('feat-save-btn');
+  const features = {};
+  document.querySelectorAll('#so-body [data-feat]').forEach(el => {
+    features[el.dataset.feat] = el.dataset.type === 'bool'
+      ? el.checked
+      : Math.max(0, parseInt(el.value) || 0);
+  });
+  const feeVal = document.getElementById('feat-fee').value.trim();
+  const devVal = document.getElementById('feat-max-devices').value.trim();
+  const body   = { features, max_devices: devVal === '' ? null : parseInt(devVal) };
+  if (feeVal !== '') body.monthly_fee = parseInt(feeVal);
+
+  btn.disabled = true; btn.textContent = 'Saving...';
+  try {
+    const res  = await fetch(`${BACKEND}/api/entitlements/${clientId}`, {
+      method: 'PUT', headers: authHeaders(), body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast('Features updated ✅', 'success');
+    await loadClients();
+    selectedClient = allClients.find(c => c.id === clientId);
+    if (selectedClient) renderDetail();
+  } catch (err) {
+    showToast(err.message, 'error');
+    btn.disabled = false; btn.textContent = 'Save Features';
+  }
+}
+
 async function assignPlan(clientId) {
   const planId  = document.getElementById('plan-select').value;
   const feeVal  = document.getElementById('plan-fee').value.trim();
