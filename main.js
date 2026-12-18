@@ -111,7 +111,7 @@ const BACKEND_URL = 'https://sherkall-backend.onrender.com';
     function waOpen(key) {
         const msgs = WA_MESSAGES[key] || WA_MESSAGES.hello;
         const msg  = currentLang === 'fr' ? msgs.fr : msgs.en;
-        window.open('https://wa.me/224629255946?text=' + encodeURIComponent(msg), '_blank');
+        window.open('https://wa.me/224614066450?text=' + encodeURIComponent(msg), '_blank');
     }
 
     function applyLanguage() {
@@ -184,7 +184,7 @@ const BACKEND_URL = 'https://sherkall-backend.onrender.com';
         } else {
             msg = 'Hello Sherkall Intelligence! My name is ' + name + ', number: ' + phone + '. I want to protect my vehicle. Please contact me.';
         }
-        window.open('https://wa.me/224629255946?text=' + encodeURIComponent(msg), '_blank');
+        window.open('https://wa.me/224614066450?text=' + encodeURIComponent(msg), '_blank');
         closeModal();
     }
 
@@ -436,7 +436,7 @@ const BACKEND_URL = 'https://sherkall-backend.onrender.com';
             msg += '\nInterest: ' + interestText;
             if (message) msg += '\nMessage: ' + message;
         }
-        window.open('https://wa.me/224629255946?text=' + encodeURIComponent(msg), '_blank');
+        window.open('https://wa.me/224614066450?text=' + encodeURIComponent(msg), '_blank');
 
         const cfSuccess = document.getElementById('cf-success');
         if (cfSuccess) {
